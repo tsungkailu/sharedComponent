@@ -2,7 +2,7 @@
  * <loan-wire-popup> — 貸款入款共用元件
  *
  * 使用方式：
- *   <script src="loan-wire-popup.js" defer></script>
+ *   <script src="loan-wire-popup.js" defer><\/script>
  *   <loan-wire-popup id="loanWirePopup"></loan-wire-popup>
  *
  * 開啟：
@@ -99,7 +99,7 @@
     .fg{display:flex;flex-direction:column;gap:4px;min-width:0}
     .fg label{font-size:12px;color:var(--color-text-secondary);white-space:nowrap}
     .fg label .req{color:#A32D2D}
-    .fg select,.fg input{padding:7px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px}
+    .fg select,.fg input{height:34px;padding:7px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px}
     .fg select:focus,.fg input:focus{outline:none;border-color:var(--color-border-primary)}
     .fg input:disabled{background:var(--color-background-secondary);color:var(--color-text-secondary);cursor:default;border-color:var(--color-border-tertiary)}
 
@@ -143,6 +143,7 @@
 
     .alloc-row{display:flex;gap:16px;align-items:flex-start;margin-top:16px}
     .alloc-field{display:flex;flex-direction:column;gap:6px;flex:1}
+    .alloc-field-head{display:flex;align-items:center;min-height:20px;margin-bottom:4px}
     .alloc-field label{font-size:12px;color:var(--color-text-secondary)}
     .alloc-field label .req{color:#A32D2D}
     .check-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--color-text-secondary);cursor:pointer;user-select:none}
@@ -196,7 +197,7 @@
             <div class="fg" style="flex:1;min-width:0">
               <label style="display:block;margin-bottom:4px">付款人統編 / 證號</label>
               <div style="display:flex;gap:8px">
-                <input id="searchId" type="text" placeholder="統編或身分證字號" style="flex:1;min-width:0"/>
+                <input id="searchId" type="text" placeholder="統編或身分證字號" style="flex:1;min-width:0" disabled/>
                 <button class="btn-primary" id="btnSearch">查詢</button>
               </div>
             </div>
@@ -237,7 +238,7 @@
             </table>
             <div class="alloc-row">
               <div class="alloc-field">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+                <div class="alloc-field-head" style="justify-content:space-between">
                   <label style="margin:0">本次分配金額 <span class="req">*</span></label>
                   <label class="check-row" style="font-weight:400">
                     <input type="checkbox" id="allocAll" checked/>
@@ -251,7 +252,7 @@
                 <div class="err-msg" id="allocErr"></div>
               </div>
               <div class="alloc-field">
-                <label>剩餘未分配款項</label>
+                <div class="alloc-field-head"><label>剩餘未分配款項</label></div>
                 <div class="alloc-box disabled-box">
                   <input type="text" id="remainInput" disabled placeholder="—"/>
                   <span class="unit">元</span>
@@ -318,6 +319,7 @@
       this._renderOrderInfo();
       this._resetSearchUI();
       this._q('#overlay').classList.add('open');
+      this._doSearch();
     }
 
     close() {
@@ -353,18 +355,19 @@
       this._q('#oiPlate').textContent = rec.plate || '—';
       this._q('#oiBuyer').textContent = (rec.buyerName || '—') + (rec.buyerId ? ' / ' + rec.buyerId : '');
 
-      const hasOverAmt = (rec.overAmt || 0) > 0;
+      const periodRate = [
+        rec.period ? rec.period + ' 期' : null,
+        rec.rate ? rec.rate + ' %' : null,
+      ].filter(Boolean).join(' / ') || '—';
+
       this._q('#loanRow2').innerHTML = `
         <div class="order-info-item"><span class="oi-label">款項類別</span><span class="oi-value">${rec.category || '—'}</span></div>
-        <div class="order-info-item"><span class="oi-label">貸款總額</span><span class="oi-value">NT$ ${fmt(rec.amount)} 元</span></div>
-        <div class="order-info-item">
-          <span class="oi-label">車貸金額${hasOverAmt ? ' / 超貸金額' : ''}</span>
-          <span class="oi-value oi-amount">NT$ ${fmt(rec.carAmt)} 元${hasOverAmt ? ' <span style="color:#854F0B;font-size:11px;font-weight:400">/ ' + fmt(rec.overAmt) + ' 元</span>' : ''}</span>
-        </div>`;
-      this._q('#loanRow3').innerHTML = `
         <div class="order-info-item"><span class="oi-label">放款機構</span><span class="oi-value">${rec.institution || '—'}</span></div>
-        <div class="order-info-item"><span class="oi-label">期數</span><span class="oi-value">${rec.period ? rec.period + ' 期' : '—'}</span></div>
-        <div class="order-info-item"><span class="oi-label">利率</span><span class="oi-value">${rec.rate ? rec.rate + ' %' : '—'}</span></div>`;
+        <div class="order-info-item"><span class="oi-label">期數 / 利率</span><span class="oi-value">${periodRate}</span></div>`;
+      this._q('#loanRow3').innerHTML = `
+        <div class="order-info-item"><span class="oi-label">貸款總額</span><span class="oi-value">NT$ ${fmt(rec.amount)} 元</span></div>
+        <div class="order-info-item"><span class="oi-label">車貸總額</span><span class="oi-value oi-amount">NT$ ${fmt(rec.carAmt)} 元</span></div>
+        <div class="order-info-item"><span class="oi-label">貸超金額</span><span class="oi-value">NT$ ${fmt(rec.overAmt || 0)} 元</span></div>`;
 
       this._q('#categoryDisplay').value = rec.category || '';
       this._q('#searchId').value = rec.buyerId || '';
